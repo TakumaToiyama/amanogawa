@@ -8,7 +8,6 @@ public class ScoreManager : MonoBehaviour
     public TMP_Text tMP_Text;
     private int score;
 
-
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -20,23 +19,39 @@ public class ScoreManager : MonoBehaviour
         uppdateScore();
     }
 
-    public void uppdateScore() {
+    public void activeScore(Boolean active)
+    {
+        tMP_Text.enabled = active;
+    }
+
+    public void uppdateScore()
+    {
         tMP_Text.text = "Score: " + score;
     }
 
-    public void showScore() {
-        gameObject.SetActive(true);
+    public void showScore()
+    {
         tMP_Text.text = "Score: " + score;
     }
 
-    public void hideScore() {
-        gameObject.SetActive(false);
+    public void hideScore(Boolean active)
+    {
+        gameObject.SetActive(active);
     }
 
-    public void addScore() {
+    public void addScore()
+    {
         score++;
     }
-    public int getScore() {
+    public int getScore()
+    {
         return score;
+    }
+
+
+    //reset score
+    public void playAgain()
+    {
+        score = 0;
     }
 }

@@ -1,4 +1,6 @@
 using System;
+// using System.Diagnostics;
+
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,21 +11,25 @@ public class ObjectManager : MonoBehaviour
     private List<GameObject> starClones = new List<GameObject>();
     public LaneManager laneManager;
     public boat boatObject;
+    public HPManager hPManager;
     Boolean[] touchTrue;
-    public int numOfSaftyArea;
-    public int difficulty;
+    int numOfStarArea;
+    int difficulty ;
+    int oneceIn;
+    int countCurrentTimes;
 
     void Start()
     {
-        touchTrue = new bool[numOfSaftyArea * difficulty];
-        for (int i = 0; i < touchTrue.Length; i++) {
+        setNewGame();
+        touchTrue = new bool[20];
+        for (int i = 0; i < touchTrue.Length; i++)
+        {
             GameObject star = Instantiate(starObject);
             star.SetActive(false);
             starClones.Add(star);
         }
-        randomPosition();
     }
-    
+
 
     // Update is called once per frame
     void Update()
@@ -31,52 +37,107 @@ public class ObjectManager : MonoBehaviour
         isCrash();
     }
 
-    // set the object except safty area
-        public void randomPosition() {
-            
-            Lane[] saftyArea = laneManager.maekSaftyArea(numOfSaftyArea,difficulty);
-
-            for (int i = 0; i < saftyArea.Length; i++) {
-                // Debug.Log(i + " x: " + saftyArea[i].GetPositionX() + " y: " + saftyArea[i].GetPositionY());
-            }
-
-            int countObject = 0;
-            for (float x = -50; x < 50; x+=(100/numOfSaftyArea)) {
-                for (float y = -7.5f; y <= 7.6; y+=5) {
-                    for (int safAreaNum = countObject; safAreaNum < (numOfSaftyArea * difficulty); safAreaNum++) {
-                        if (saftyArea[safAreaNum].GetPositionX() == x) {
-                            // Debug.Log(x);
-                            if (saftyArea[safAreaNum].GetPositionY() == y) {
-                                // Debug.Log("X: " + saftyArea[safAreaNum].GetPositionX() + " Y: "+ y);
-                                touchTrue[countObject] = true;
-                                starClones[countObject].transform.position = new Vector2(x,y);
-                                starClones[countObject].SetActive(true);
-                                countObject++;
-                            }
-                        }
-                    }
-                }
-            }
+    public void startGame()
+    {
+        randomPosition();
     }
 
-     public Boolean isCrash() {
-        
-        float nowX = boatObject.GetPositioX();
-        float nowY = boatObject.GetPositioY();
+    public void setNewGame()
+    {
+        numOfStarArea = 1;
+        difficulty = 2;
+        oneceIn = 1;
+        countCurrentTimes = -1;
 
-        for (int i = 0; i < touchTrue.Length; i++) {
 
-            float CloneX = starClones[i].transform.position.x;
-            float CloneY = starClones[i].transform.position.y;
+        // for (int i = 0; i < starClones.Count; i++)
+        // {
+        //     starClones[i].SetActive(false);
+        // }
+    
+        foreach (GameObject star in starClones)
+        {
+            Destroy(star);
+        }
+        starClones.Clear();
 
-            if (CloneX -1 < nowX && nowX < CloneX +1 && CloneY == nowY && touchTrue[i]) {
-                Debug.Log("crash");
-                boatObject.crash();
-                touchTrue[i] = false;
-                return true;
+        touchTrue = new bool[20];
+        for (int i = 0; i < 20; i++)
+        {
+            GameObject star = Instantiate(starObject);
+            star.SetActive(false);
+            starClones.Add(star);
+        }
+    }
+
+    // set the object except safty area
+    public void randomPosition()
+    {
+        countCurrentTimes++;
+        if (countCurrentTimes == oneceIn && numOfStarArea < 10)
+        {
+            numOfStarArea++;
+            countCurrentTimes = 0;
+        }
+        if (boatObject.getScore() == 6)
+        {
+            oneceIn += 1;
+        }
+
+        Lane[] starPosition = laneManager.setRandomPosition(numOfStarArea, difficulty, boatObject.GetPositioX());
+
+        for (int i = 0; i < starPosition.Length; i++)
+        {
+            Vector2 pos = new Vector2(starPosition[i].GetPositionX(), starPosition[i].GetPositionY());
+            touchTrue[i] = true;
+            starClones[i].transform.position = pos;
+            starClones[i].SetActive(true);
+        }
+
+        // int countObject = 0;
+        // for (float x = -50; x < 50; x+=(100/numOfSaftyArea)) {
+        //     for (float y = -7.5f; y <= 7.6; y+=5) {
+        //         for (int safAreaNum = countObject; safAreaNum < (numOfSaftyArea * difficulty); safAreaNum++) {
+        //             if (saftyArea[safAreaNum].GetPositionX() == x) {
+        //                 if (saftyArea[safAreaNum].GetPositionY() == y) {
+        //                     touchTrue[countObject] = true;
+        //                     starClones[countObject].transform.position = new Vector2(x,y);
+        //                     starClones[countObject].SetActive(true);
+        //                     countObject++;
+        //                 }
+        //             }
+        //         }
+        //     }
+        // }
+    }
+
+    public Boolean isCrash()
+    {
+        if (!boatObject.getNowCrash())
+        {
+            float nowX = boatObject.GetPositioX();
+            float nowY = boatObject.GetPositioY();
+
+            for (int i = 0; i < touchTrue.Length; i++)
+            {
+
+                float CloneX = starClones[i].transform.position.x;
+                float CloneY = starClones[i].transform.position.y;
+
+                if (CloneX - 2 < nowX && nowX < CloneX + 2 && CloneY == nowY + 1 && touchTrue[i])
+                {
+                    touchTrue[i] = false;
+                    hPManager.crash(true);
+                    return true;
+                }
             }
         }
         return false;
+    }
+
+    public Boolean getGameOver()
+    {
+        return hPManager.isGameOver();
     }
 
 }
